@@ -205,7 +205,7 @@
         <div class="brand-row">
           <img id="storeAvatar" class="store-avatar" src="food.png" alt="Perfil do restaurante" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=80'">
           <div class="brand-info">
-            <h1 id="storeName">Restaurante <br> Sabor Caseiro</h1>
+            <h1 id="storeName">Restaurante Sabor Caseiro</h1>
             <div class="store-meta-line">
               <span id="storeStatusBadge" class="store-status status-open"><i class="fa-solid fa-circle" style="font-size:7px;"></i> Aberto</span>
               <span class="hours-chip" id="storeHoursBadge">11:00h às 13:30h</span>
@@ -484,7 +484,7 @@
       increment
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
-    const WHATSAPP_TARGET = '5598985742880';
+    const DEFAULT_WHATSAPP = '5598985742880';
     const DELIVERY_DURATION_MS = 30 * 60 * 1000;
     const ANNA_RUTH_PIX_KEY = '63280896355';
     const ANNA_RUTH_MERCHANT_NAME = 'ANNA RUTH BELFORT DO MONT';
@@ -511,7 +511,9 @@
       phone: '(98) 98574-2880',
       address: 'Cid. Operária - São Luís/MA',
       fee: 5,
+      open: null,
       pix: ANNA_RUTH_PIX_KEY,
+      pixKey: ANNA_RUTH_PIX_KEY,
       logo: 'food.png',
       avatar: '',
       openTime: '11:00',
@@ -547,6 +549,26 @@
     const fmt = v => 'R$ ' + parseMoney(v).toFixed(2).replace('.', ',');
     const digitsOnly = v => String(v || '').replace(/\D/g, '');
 
+    function getStoreWhatsAppTarget() {
+      const digits = digitsOnly(storeConfig.phone);
+      if (!digits) return DEFAULT_WHATSAPP;
+      return digits.startsWith('55') ? digits : `55${digits}`;
+    }
+
+    function isStoreCurrentlyOpen() {
+      if (storeConfig.open !== undefined && storeConfig.open !== null) {
+        return Boolean(storeConfig.open);
+      }
+      if (storeConfig.openTime && storeConfig.closeTime) {
+        const now = new Date();
+        const cur = now.getHours() * 60 + now.getMinutes();
+        const [oh, om] = storeConfig.openTime.split(':').map(Number);
+        const [ch, cm] = storeConfig.closeTime.split(':').map(Number);
+        return cur >= (oh * 60 + (om || 0)) && cur <= (ch * 60 + (cm || 0));
+      }
+      return true;
+    }
+
     function emvField(id, value) {
       const str = String(value ?? '');
       const len = String(str.length).padStart(2, '0');
@@ -564,21 +586,18 @@
       return crc.toString(16).toUpperCase().padStart(4, '0');
     }
 
-    function extractAnnaRuthPixKey(rawPix) {
+    function extractPixFromEmv(rawPix) {
       const raw = String(rawPix || '').trim();
-      if (!raw) return ANNA_RUTH_PIX_KEY;
-      const annaBlockMatch = raw.match(/0014br\.gov\.bcb\.pix0111(\d{11})/i)
-        || raw.match(/0014BR\.GOV\.BCB\.PIX0111(\d{11})/);
-      if (annaBlockMatch?.[1]) return annaBlockMatch[1];
-      if (raw.includes(ANNA_RUTH_PIX_KEY)) return ANNA_RUTH_PIX_KEY;
-      if (!raw.startsWith('000201')) return raw;
+      const match = raw.match(/0014br\.gov\.bcb\.pix01\d{2}([^6]{5,77})/i);
+      if (match?.[1]) return match[1].trim();
       return ANNA_RUTH_PIX_KEY;
     }
 
     function sanitizePixKey(rawKey) {
-      const extracted = extractAnnaRuthPixKey(rawKey);
-      const key = String(extracted || ANNA_RUTH_PIX_KEY).trim();
-      if (key.includes('@') || (key.includes('-') && key.length > 20)) return key;
+      const key = String(rawKey || storeConfig.pixKey || storeConfig.pix || '').trim();
+      if (!key) return ANNA_RUTH_PIX_KEY;
+      if (key.startsWith('000201')) return extractPixFromEmv(key);
+      if (key.includes('@') || key.includes('-') || /^[0-9a-f]{32}$/i.test(key)) return key;
       const digits = key.replace(/\D/g, '');
       return digits || ANNA_RUTH_PIX_KEY;
     }
@@ -628,13 +647,13 @@
       const code = orderLike?.orderCode || orderLike?.id || '-';
       const status = orderLike?.status || 'Aguardando confirmação do Pix';
       const pixCode = buildPixPayload({
-        pixKey: storeConfig.pix,
+        pixKey: storeConfig.pix || storeConfig.pixKey,
         merchantName: storeConfig.name,
         merchantCity: 'SAO LUIS',
         amount: total,
         txid: '***'
       });
-      activePixPayload = pixCode || ANNA_RUTH_PIX_KEY;
+      activePixPayload = pixCode || sanitizePixKey(storeConfig.pix || storeConfig.pixKey);
 
       document.getElementById('payOrderCode').textContent = code;
       document.getElementById('payOrderTotal').textContent = fmt(total);
@@ -851,18 +870,10 @@
       const label = formatHoursLabel();
       document.getElementById('storeHoursBadge').textContent = label;
       document.getElementById('infoHours').textContent = label;
-      if (storeConfig.openTime && storeConfig.closeTime) {
-        const now = new Date();
-        const cur = now.getHours() * 60 + now.getMinutes();
-        const [oh, om] = storeConfig.openTime.split(':').map(Number);
-        const [ch, cm] = storeConfig.closeTime.split(':').map(Number);
-        const isOpen = cur >= (oh * 60 + (om || 0)) && cur <= (ch * 60 + (cm || 0));
-        badge.className = 'store-status ' + (isOpen ? 'status-open' : 'status-closed');
-        badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size:7px;"></i> ${isOpen ? 'Aberto' : 'Fechado'}`;
-      } else {
-        badge.className = 'store-status status-open';
-        badge.innerHTML = '<i class="fa-solid fa-circle" style="font-size:7px;"></i> Aberto';
-      }
+
+      const isOpen = isStoreCurrentlyOpen();
+      badge.className = 'store-status ' + (isOpen ? 'status-open' : 'status-closed');
+      badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size:7px;"></i> ${isOpen ? 'Aberto' : 'Fechado'}`;
     }
 
     function renderCatalog() {
@@ -958,6 +969,7 @@
     }
 
     window.openSummaryModal = () => {
+      if (!isStoreCurrentlyOpen()) return showToast('A loja está fechada no momento.');
       if (!cart.length) return showToast('Adicione itens primeiro.');
       closeModal('cartModal');
       populateNeighborhoodSelect();
@@ -993,6 +1005,7 @@
     };
 
     window.proceedToPayment = async () => {
+      if (!isStoreCurrentlyOpen()) return showToast('A loja está fechada no momento.');
       const payBtn = document.getElementById('btnGoPayment');
       if (payBtn.disabled) return;
 
@@ -1097,12 +1110,12 @@
     window.copyPix = () => {
       const total = activeOrderData?.total ?? cart.reduce((s, i) => s + parseMoney(i.price) * Number(i.qty || 0), 0);
       const code = buildPixPayload({
-        pixKey: storeConfig.pix,
+        pixKey: storeConfig.pix || storeConfig.pixKey,
         merchantName: storeConfig.name,
         merchantCity: 'SAO LUIS',
         amount: total,
         txid: '***'
-      }) || activePixPayload || ANNA_RUTH_PIX_KEY;
+      }) || activePixPayload || sanitizePixKey(storeConfig.pix || storeConfig.pixKey);
       navigator.clipboard.writeText(code);
       showToast('Pix Copia e Cola copiado!');
     };
@@ -1256,8 +1269,8 @@
     }
 
     window.openReceiptModal = () => { document.getElementById('receiptPrintArea').textContent = buildReceiptText(); document.getElementById('receiptModal').classList.add('open'); };
-    window.sendOrderToWhatsApp = () => { window.open(`https://wa.me/${WHATSAPP_TARGET}?text=${encodeURIComponent(buildReceiptText())}`, '_blank'); };
-    window.openWhatsAppGeneral = () => { window.open(`https://wa.me/${WHATSAPP_TARGET}`, '_blank'); };
+    window.sendOrderToWhatsApp = () => { window.open(`https://wa.me/${getStoreWhatsAppTarget()}?text=${encodeURIComponent(buildReceiptText())}`, '_blank'); };
+    window.openWhatsAppGeneral = () => { window.open(`https://wa.me/${getStoreWhatsAppTarget()}`, '_blank'); };
 
     window.submitReview = async e => {
       e.preventDefault();
@@ -1279,7 +1292,18 @@
     };
 
     onSnapshot(doc(db, 'config', 'store'), snap => {
-      if (snap.exists()) storeConfig = { ...storeConfig, ...snap.data() };
+      if (snap.exists()) {
+        const data = snap.data();
+        storeConfig = {
+          ...storeConfig,
+          ...data,
+          name: data.name || storeConfig.name,
+          phone: data.phone || storeConfig.phone,
+          address: data.address || storeConfig.address,
+          pix: data.pix || data.pixKey || storeConfig.pix,
+          pixKey: data.pixKey || data.pix || storeConfig.pixKey
+        };
+      }
       const coverSrc = storeConfig.logo || 'food.png';
       const avatarSrc = storeConfig.avatar || storeConfig.logo || 'food.png';
       document.getElementById('storeName').textContent = storeConfig.name;
