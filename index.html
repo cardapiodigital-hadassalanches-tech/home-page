@@ -386,7 +386,7 @@
           </div>
           <div class="form-group"><label>Complemento (se houver)</label><input id="custComplement" placeholder="Apto, bloco, casa nos fundos, referência"></div>
           <div class="form-group">
-            <label>Bairro (calcula a taxa de entrega) <span class="req">*</span></label>
+            <label>Bairro <span class="req">*</span></label>
             <select id="custNeighborhood" onchange="onNeighborhoodChange()"></select>
           </div>
           <div class="gps-box" id="gpsBox">
@@ -686,10 +686,10 @@
       const prev = sel.value;
       const list = getNeighborhoods();
       if (!list.length) {
-        sel.innerHTML = `<option value="">Padrão da loja (${fmt(storeConfig.fee)})</option>`;
+        sel.innerHTML = `<option value="">Padrão da loja</option>`;
         return;
       }
-      sel.innerHTML = list.map(n => `<option value="${n.name}">${n.name} — ${fmt(n.fee)}</option>`).join('');
+      sel.innerHTML = list.map(n => `<option value="${n.name}">${n.name}</option>`).join('');
       if (prev && list.some(n => n.name === prev)) sel.value = prev;
     }
 
@@ -1023,8 +1023,7 @@
             ${c.note ? `<small style="display:block;color:var(--red);font-weight:600;margin-top:2px;">Obs: ${c.note}</small>` : ''}
           </div>
         `).join('') +
-        `<div class="summary-row" style="margin-top:6px;"><span>Subtotal</span><strong>${fmt(sub)}</strong></div>` +
-        `<div class="summary-row"><span>Taxa de entrega (${d.neighborhood})</span><strong>${fulfillmentMode === 'pickup' ? 'R$ 0,00 (Retirada)' : fmt(fee)}</strong></div>`;
+        `<div class="summary-row" style="margin-top:6px;"><span>Subtotal</span><strong>${fmt(sub)}</strong></div>`;
 
       document.getElementById('summaryCustomerPreview').innerHTML = `
         <div style="font-size:13.5px;line-height:1.5;">
