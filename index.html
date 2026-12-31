@@ -572,6 +572,15 @@
     const fmt = v => 'R$ ' + parseMoney(v).toFixed(2).replace('.', ',');
     const digitsOnly = v => String(v || '').replace(/\D/g, '');
 
+    function resolveOrderTotal(orderLike) {
+      if (!orderLike) return 0;
+      const direct = parseMoney(orderLike.total);
+      if (direct > 0) return direct;
+      const sub = parseMoney(orderLike.subtotal);
+      const fee = parseMoney(orderLike.deliveryFee);
+      return sub + fee;
+    }
+
     function getStoreWhatsAppTarget() {
       const digits = digitsOnly(storeConfig.phone);
       if (!digits) return DEFAULT_WHATSAPP;
@@ -615,20 +624,51 @@
       return key.replace(/\D/g, '') || key;
     }
 
+    function setEmvTag(payload, tag, value) {
+      const str = String(value ?? '');
+      const tagField = emvField(tag, str);
+      const noCrc = payload.replace(/6304[0-9A-Fa-f]{4}$/, '');
+
+      let updated;
+      if (tag === '54') {
+        if (/54\d{2}\d+\.\d{2}/.test(noCrc)) {
+          updated = noCrc.replace(/54\d{2}\d+\.\d{2}/, tagField);
+        } else {
+          updated = noCrc.replace(/(5303986)/, `$1${tagField}`);
+        }
+      } else {
+        updated = noCrc;
+      }
+
+      const withCrcPrefix = updated + '6304';
+      return withCrcPrefix + crc16Ccitt(withCrcPrefix);
+    }
+
     function buildPixPayload({ pixKey, merchantName, merchantCity = 'SAO LUIS', amount = 0, txid = '***' }) {
-      const cleanKey = sanitizePixKey(pixKey);
+      const raw = String(pixKey || storeConfig.pixKey || storeConfig.pix || '').trim();
+      if (!raw) return '';
+
+      const numericAmount = parseMoney(amount);
+
+      if (raw.startsWith('000201')) {
+        return numericAmount > 0 ? setEmvTag(raw, '54', numericAmount.toFixed(2)) : raw;
+      }
+
+      const cleanKey = sanitizePixKey(raw);
       if (!cleanKey) return '';
-      if (cleanKey.startsWith('000201')) return cleanKey;
 
       const gui = emvField('00', 'br.gov.bcb.pix');
       const keyField = emvField('01', cleanKey);
       const merchantAccountInfo = emvField('26', gui + keyField);
 
-      const safeName = String(merchantName || 'LOJA').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 25) || 'LOJA';
-      const safeCity = String(merchantCity || 'SAO LUIS').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 15) || 'SAO LUIS';
+      const safeName = String(merchantName || 'LOJA')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 25) || 'LOJA';
+      const safeCity = String(merchantCity || 'SAO LUIS')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 15) || 'SAO LUIS';
       const safeTxid = String(txid || '***').replace(/[^A-Za-z0-9*]/g, '').slice(0, 25) || '***';
 
-      const numericAmount = parseMoney(amount);
       const amountField = numericAmount > 0 ? emvField('54', numericAmount.toFixed(2)) : '';
       const additionalDataField = emvField('62', emvField('05', safeTxid));
 
@@ -649,7 +689,7 @@
     }
 
     function refreshPaymentPixUI(orderLike) {
-      const total = parseMoney(orderLike?.total);
+      const total = resolveOrderTotal(orderLike);
       const code = orderLike?.orderCode || orderLike?.id || '-';
       const status = orderLike?.status || 'Aguardando confirmação do Pix';
       const rawKey = storeConfig.pix || storeConfig.pixKey || '';
@@ -1135,7 +1175,7 @@
     };
 
     window.copyPix = () => {
-      const total = activeOrderData?.total ?? cart.reduce((s, i) => s + parseMoney(i.price) * Number(i.qty || 0), 0);
+      const total = resolveOrderTotal(activeOrderData) || cart.reduce((s, i) => s + parseMoney(i.price) * Number(i.qty || 0), 0);
       const rawKey = storeConfig.pix || storeConfig.pixKey || '';
       const code = buildPixPayload({ pixKey: rawKey, merchantName: storeConfig.name, merchantCity: 'SAO LUIS', amount: total, txid: '***' }) || activePixPayload || sanitizePixKey(rawKey);
       if (!code) return showToast('Chave Pix não configurada nas Configurações da loja.');
