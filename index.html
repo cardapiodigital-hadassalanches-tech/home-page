@@ -151,6 +151,7 @@
 
     .form-group { margin-bottom: 11px; }
     .form-group label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .req { color: var(--red); }
     input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; background: #fff; }
     .phone-row { display: flex; gap: 8px; align-items: center; }
@@ -164,7 +165,9 @@
     .mode-btn { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: #fff; color: var(--text); font-size: 13.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
     .mode-btn.active { border-color: var(--red); background: #fef2f2; color: var(--red); }
 
-    .cart-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .cart-item { padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .cart-item-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .cart-note-input { margin-top: 8px; padding: 8px 10px; font-size: 12.5px; background: #f9fafb; }
     .qty-box { display: flex; align-items: center; gap: 8px; }
     .qty-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: #f9fafb; font-weight: 800; cursor: pointer; font-size: 15px; }
 
@@ -343,27 +346,24 @@
     </div>
   </div>
 
-  <!-- MODAL: CARRINHO -->
+  <!-- MODAL: TELA 1 — CARRINHO (COM OBSERVAÇÃO POR ITEM) -->
   <div class="modal-backdrop" id="cartModal">
     <div class="modal">
       <div class="modal-header"><span>Seu Carrinho</span><button class="btn btn-light btn-sm" onclick="closeModal('cartModal')">X</button></div>
       <div class="modal-body" id="cartItemsBody"></div>
       <div class="modal-footer" style="flex-direction:column;">
-        <div class="summary-row"><span>Subtotal</span><strong id="cartSubtotal">R$ 0,00</strong></div>
-        <div class="summary-row"><span>Taxa de entrega</span><strong id="cartFee">R$ 5,00</strong></div>
-        <div class="summary-row summary-total"><span>Total</span><span id="cartTotal">R$ 0,00</span></div>
-        <button class="btn btn-red" style="width:100%;margin-top:6px;" onclick="openSummaryModal()">Ir para Resumo do Pedido</button>
+        <div class="summary-row"><span>Subtotal dos itens</span><strong id="cartSubtotal">R$ 0,00</strong></div>
+        <small style="color:var(--muted);font-size:12px;">A taxa de entrega será calculada após informar o bairro na próxima etapa.</small>
+        <button class="btn btn-red" style="width:100%;margin-top:6px;" onclick="openDetailsModal()">Continuar para Dados e Entrega</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: ETAPA 1 — RESUMO -->
-  <div class="modal-backdrop" id="summaryModal">
+  <!-- MODAL: TELA 2 — PREENCHIMENTO DE DADOS E ENTREGA -->
+  <div class="modal-backdrop" id="detailsModal">
     <div class="modal">
-      <div class="modal-header"><span>1. Resumo do Pedido</span><button class="btn btn-light btn-sm" onclick="closeModal('summaryModal')">X</button></div>
+      <div class="modal-header"><span>1. Dados e Entrega</span><button class="btn btn-light btn-sm" onclick="closeModal('detailsModal')">X</button></div>
       <div class="modal-body">
-        <div class="card" style="background:#f9fafb;" id="summaryItemsPreview"></div>
-
         <div class="form-group">
           <label>Tipo de Pedido <span class="req">*</span></label>
           <div class="mode-grid">
@@ -372,15 +372,23 @@
           </div>
         </div>
 
-        <div class="form-group"><label>Seu Nome <span class="req">*</span></label><input id="custName" required placeholder="Nome completo"></div>
-        <div class="form-group"><label>WhatsApp / Telefone <span class="req">*</span></label><input id="custPhone" required placeholder="(98) 9xxxx-xxxx"></div>
+        <div class="form-row-2">
+          <div class="form-group"><label>Nome <span class="req">*</span></label><input id="custFirstName" required placeholder="Ex: Maria"></div>
+          <div class="form-group"><label>Sobrenome <span class="req">*</span></label><input id="custLastName" required placeholder="Ex: Silva"></div>
+        </div>
+
+        <div class="form-group"><label>Contato / WhatsApp <span class="req">*</span></label><input id="custPhone" required placeholder="(98) 9xxxx-xxxx"></div>
 
         <div id="deliveryFieldsWrap">
+          <div class="form-row-2">
+            <div class="form-group"><label>Rua <span class="req">*</span></label><input id="custStreet" placeholder="Nome da rua"></div>
+            <div class="form-group"><label>Nº da casa <span class="req">*</span></label><input id="custNumber" placeholder="Ex: 120"></div>
+          </div>
+          <div class="form-group"><label>Complemento (se houver)</label><input id="custComplement" placeholder="Apto, bloco, casa nos fundos, referência"></div>
           <div class="form-group">
-            <label>Bairro <span class="req">*</span></label>
+            <label>Bairro (calcula a taxa de entrega) <span class="req">*</span></label>
             <select id="custNeighborhood" onchange="onNeighborhoodChange()"></select>
           </div>
-          <div class="form-group"><label>Endereço de Entrega <span class="req">*</span></label><textarea id="custAddress" rows="2" placeholder="Rua, número, ponto de referência"></textarea></div>
           <div class="gps-box" id="gpsBox">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <strong style="font-size:13px;"><i class="fa-solid fa-location-crosshairs" style="color:var(--red);"></i> Localização exata (GPS) <span class="req">*</span></strong>
@@ -389,7 +397,21 @@
             <small id="gpsStatus" style="display:block;color:var(--muted);margin-top:6px;">Obrigatório para a entrega ser realizada com sucesso.</small>
           </div>
         </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="closeModal('detailsModal'); openCartModal();">Voltar</button>
+        <button type="button" class="btn btn-red" style="flex:1;" onclick="goToSummaryStep()">Ver Resumo do Pedido</button>
+      </div>
+    </div>
+  </div>
 
+  <!-- MODAL: TELA 3 — RESUMO FINAL DO PEDIDO -->
+  <div class="modal-backdrop" id="summaryModal">
+    <div class="modal">
+      <div class="modal-header"><span>2. Resumo do Pedido</span><button class="btn btn-light btn-sm" onclick="closeModal('summaryModal')">X</button></div>
+      <div class="modal-body">
+        <div class="card" style="background:#f9fafb;" id="summaryItemsPreview"></div>
+        <div class="card" id="summaryCustomerPreview"></div>
         <div class="form-group">
           <label>Forma de Pagamento</label>
           <div class="pay-only-box"><i class="fa-brands fa-pix" style="font-size:18px;"></i><span>Pix (pagamento exclusivo)</span></div>
@@ -397,23 +419,23 @@
         <div class="summary-row summary-total"><span>Total a pagar</span><span id="summaryTotalVal">R$ 0,00</span></div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-light" onclick="closeModal('summaryModal'); openCartModal();">Voltar</button>
+        <button class="btn btn-light" onclick="closeModal('summaryModal'); openDetailsModal();">Editar Dados</button>
         <button type="button" class="btn btn-green" id="btnGoPayment" style="flex:1;" onclick="proceedToPayment()">Ir para Pagamento Pix</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: ETAPA 2 — PAGAMENTO PIX -->
+  <!-- MODAL: TELA 4 — PAGAMENTO PIX -->
   <div class="modal-backdrop" id="paymentModal">
     <div class="modal">
-      <div class="modal-header"><span>2. Pagamento Pix</span><button class="btn btn-light btn-sm" onclick="closeModal('paymentModal')">X</button></div>
+      <div class="modal-header"><span>3. Pagamento Pix</span><button class="btn btn-light btn-sm" onclick="closeModal('paymentModal')">X</button></div>
       <div class="modal-body" style="text-align:center;">
         <p style="font-size:13.5px;color:var(--muted);">Pedido <strong id="payOrderCode">-</strong></p>
         <h2 id="payOrderTotal" style="color:var(--green);margin:6px 0;">R$ 0,00</h2>
         <span class="pill pill-yellow" id="payStatusBadge"><i class="fa-solid fa-clock"></i> Aguardando confirmação do Pix</span>
         <div class="pix-box" id="pixArea">
           <p style="font-size:13px;font-weight:700;color:var(--green);">Pix Copia e Cola (valor exato do pedido)</p>
-          <div class="pix-code" id="pixKeyText">Chave não configurada</div>
+          <div class="pix-code" id="pixKeyText">Cadastre a chave Pix nas Configurações da loja</div>
           <button class="btn btn-green btn-sm" onclick="copyPix()"><i class="fa-solid fa-copy"></i> Copiar Pix Copia e Cola</button>
         </div>
         <p style="font-size:13px;color:var(--muted);margin-top:8px;">Assim que o administrador confirmar o pagamento no painel, esta tela sairá automaticamente para o acompanhamento do pedido.</p>
@@ -425,7 +447,7 @@
     </div>
   </div>
 
-  <!-- MODAL: ETAPA 3 — RASTREIO -->
+  <!-- MODAL: RASTREIO -->
   <div class="modal-backdrop" id="trackModal">
     <div class="modal">
       <div class="modal-header"><span>Acompanhar Pedido</span><button class="btn btn-light btn-sm" onclick="closeModal('trackModal')">X</button></div>
@@ -488,9 +510,6 @@
 
     const DEFAULT_WHATSAPP = '5598985742880';
     const DELIVERY_DURATION_MS = 30 * 60 * 1000;
-    const ANNA_RUTH_PIX_KEY = '63280896355';
-    const ANNA_RUTH_MERCHANT_NAME = 'ANNA RUTH BELFORT DO MONT';
-    const ANNA_RUTH_MERCHANT_CITY = 'SAO PAULO';
 
     const CATEGORY_META = {
       prato: { title: 'Pratos do Dia', isDrink: false },
@@ -516,8 +535,8 @@
       address: 'Cid. Operária - São Luís/MA',
       fee: 5,
       open: null,
-      pix: ANNA_RUTH_PIX_KEY,
-      pixKey: ANNA_RUTH_PIX_KEY,
+      pix: '',
+      pixKey: '',
       logo: 'food.png',
       avatar: '',
       openTime: '11:00',
@@ -560,9 +579,7 @@
     }
 
     function isStoreCurrentlyOpen() {
-      if (storeConfig.open !== undefined && storeConfig.open !== null) {
-        return Boolean(storeConfig.open);
-      }
+      if (storeConfig.open !== undefined && storeConfig.open !== null) return Boolean(storeConfig.open);
       if (storeConfig.openTime && storeConfig.closeTime) {
         const now = new Date();
         const cur = now.getHours() * 60 + now.getMinutes();
@@ -590,36 +607,25 @@
       return crc.toString(16).toUpperCase().padStart(4, '0');
     }
 
-    function extractPixFromEmv(rawPix) {
-      const raw = String(rawPix || '').trim();
-      const match = raw.match(/0014br\.gov\.bcb\.pix01\d{2}([^6]{5,77})/i);
-      if (match?.[1]) return match[1].trim();
-      return ANNA_RUTH_PIX_KEY;
-    }
-
     function sanitizePixKey(rawKey) {
       const key = String(rawKey || storeConfig.pixKey || storeConfig.pix || '').trim();
-      if (!key) return ANNA_RUTH_PIX_KEY;
-      if (key.startsWith('000201')) return extractPixFromEmv(key);
+      if (!key) return '';
+      if (key.startsWith('000201')) return key;
       if (key.includes('@') || key.includes('-') || /^[0-9a-f]{32}$/i.test(key)) return key;
-      const digits = key.replace(/\D/g, '');
-      return digits || ANNA_RUTH_PIX_KEY;
+      return key.replace(/\D/g, '') || key;
     }
 
     function buildPixPayload({ pixKey, merchantName, merchantCity = 'SAO LUIS', amount = 0, txid = '***' }) {
       const cleanKey = sanitizePixKey(pixKey);
       if (!cleanKey) return '';
-      const isAnnaRuth = cleanKey === ANNA_RUTH_PIX_KEY;
+      if (cleanKey.startsWith('000201')) return cleanKey;
 
       const gui = emvField('00', 'br.gov.bcb.pix');
       const keyField = emvField('01', cleanKey);
       const merchantAccountInfo = emvField('26', gui + keyField);
 
-      const rawName = isAnnaRuth ? ANNA_RUTH_MERCHANT_NAME : (merchantName || 'LOJA');
-      const rawCity = isAnnaRuth ? ANNA_RUTH_MERCHANT_CITY : (merchantCity || 'SAO LUIS');
-
-      const safeName = String(rawName).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 25) || 'LOJA';
-      const safeCity = String(rawCity).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 15) || 'SAO LUIS';
+      const safeName = String(merchantName || 'LOJA').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 25) || 'LOJA';
+      const safeCity = String(merchantCity || 'SAO LUIS').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 15) || 'SAO LUIS';
       const safeTxid = String(txid || '***').replace(/[^A-Za-z0-9*]/g, '').slice(0, 25) || '***';
 
       const numericAmount = parseMoney(amount);
@@ -646,38 +652,32 @@
       const total = parseMoney(orderLike?.total);
       const code = orderLike?.orderCode || orderLike?.id || '-';
       const status = orderLike?.status || 'Aguardando confirmação do Pix';
+      const rawKey = storeConfig.pix || storeConfig.pixKey || '';
       const pixCode = buildPixPayload({
-        pixKey: storeConfig.pix || storeConfig.pixKey,
+        pixKey: rawKey,
         merchantName: storeConfig.name,
         merchantCity: 'SAO LUIS',
         amount: total,
         txid: '***'
       });
-      activePixPayload = pixCode || sanitizePixKey(storeConfig.pix || storeConfig.pixKey);
+      activePixPayload = pixCode || sanitizePixKey(rawKey);
 
       document.getElementById('payOrderCode').textContent = code;
       document.getElementById('payOrderTotal').textContent = fmt(total);
-      document.getElementById('pixKeyText').textContent = activePixPayload;
+      document.getElementById('pixKeyText').textContent = activePixPayload || 'Chave Pix não configurada em config/store';
       document.getElementById('pixArea').style.display = 'block';
       document.getElementById('payStatusBadge').textContent = status;
     }
 
-    function getNeighborhoods() {
-      return Array.isArray(storeConfig.neighborhoods) ? storeConfig.neighborhoods : [];
-    }
-
+    function getNeighborhoods() { return Array.isArray(storeConfig.neighborhoods) ? storeConfig.neighborhoods : []; }
     function getSelectedNeighborhoodObj() {
-      const sel = document.getElementById('custNeighborhood');
-      const val = sel?.value || '';
-      const list = getNeighborhoods();
-      return list.find(n => n.name === val) || null;
+      const val = document.getElementById('custNeighborhood')?.value || '';
+      return getNeighborhoods().find(n => n.name === val) || null;
     }
-
     function getCurrentDeliveryFee() {
       if (fulfillmentMode === 'pickup') return 0;
       const nb = getSelectedNeighborhoodObj();
-      if (nb) return parseMoney(nb.fee);
-      return parseMoney(storeConfig.fee);
+      return nb ? parseMoney(nb.fee) : parseMoney(storeConfig.fee);
     }
 
     function populateNeighborhoodSelect() {
@@ -698,21 +698,9 @@
       document.getElementById('modeDeliveryBtn').classList.toggle('active', fulfillmentMode === 'delivery');
       document.getElementById('modePickupBtn').classList.toggle('active', fulfillmentMode === 'pickup');
       document.getElementById('deliveryFieldsWrap').style.display = fulfillmentMode === 'delivery' ? 'block' : 'none';
-      updateSummaryTotals();
     };
 
-    window.onNeighborhoodChange = () => { updateSummaryTotals(); };
-
-    function updateSummaryTotals() {
-      const sub = cart.reduce((s, i) => s + parseMoney(i.price) * Number(i.qty || 0), 0);
-      const fee = getCurrentDeliveryFee();
-      const nb = getSelectedNeighborhoodObj();
-      const feeLabel = fulfillmentMode === 'pickup' ? 'R$ 0,00 (Retirada)' : (nb ? `${fmt(fee)} (${nb.name})` : fmt(fee));
-      document.getElementById('summaryItemsPreview').innerHTML =
-        cart.map(c => `<div class="summary-row"><span>${c.qty}x ${c.name}</span><strong>${fmt(parseMoney(c.price) * c.qty)}</strong></div>`).join('') +
-        `<div class="summary-row"><span>Taxa entrega</span><strong>${feeLabel}</strong></div>`;
-      document.getElementById('summaryTotalVal').textContent = fmt(sub + fee);
-    }
+    window.onNeighborhoodChange = () => {};
 
     const showToast = msg => {
       const t = document.getElementById('toast');
@@ -748,6 +736,11 @@
       return 'Consulte disponibilidade';
     }
 
+    function splitFullName(fullName = '') {
+      const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+      return { first: parts[0] || '', last: parts.slice(1).join(' ') };
+    }
+
     function renderCustomerLoyaltyUI() {
       const pts = Number(customerSession?.points || 0);
       document.getElementById('drawerPointsBadge').innerHTML = `<i class="fa-solid fa-star"></i> ${pts} ${pts === 1 ? 'ponto acumulado' : 'pontos acumulados'}`;
@@ -761,7 +754,9 @@
         document.getElementById('loggedCustomerPoints').textContent = `${pts} pts`;
         document.getElementById('loginCustName').value = customerSession.name || '';
         document.getElementById('loginCustPhone').value = customerSession.phone || '';
-        if (!document.getElementById('custName').value) document.getElementById('custName').value = customerSession.name || '';
+        const split = splitFullName(customerSession.name || '');
+        if (!document.getElementById('custFirstName').value) document.getElementById('custFirstName').value = split.first;
+        if (!document.getElementById('custLastName').value) document.getElementById('custLastName').value = split.last;
         if (!document.getElementById('custPhone').value) document.getElementById('custPhone').value = customerSession.phone || '';
       } else {
         document.getElementById('drawerCustomerName').textContent = 'Visitante';
@@ -777,21 +772,13 @@
       customerUnsub = onSnapshot(doc(db, 'customers', phoneKey), snap => {
         if (!snap.exists()) return;
         const data = snap.data();
-        customerSession = {
-          phoneKey,
-          name: data.name || customerSession?.name || '',
-          phone: data.phone || customerSession?.phone || '',
-          points: Number(data.points || 0)
-        };
+        customerSession = { phoneKey, name: data.name || customerSession?.name || '', phone: data.phone || customerSession?.phone || '', points: Number(data.points || 0) };
         localStorage.setItem('sc_customer_session', JSON.stringify(customerSession));
         renderCustomerLoyaltyUI();
       });
     }
 
-    window.openCustomerLoginModal = () => {
-      renderCustomerLoyaltyUI();
-      document.getElementById('customerLoginModal').classList.add('open');
-    };
+    window.openCustomerLoginModal = () => { renderCustomerLoyaltyUI(); document.getElementById('customerLoginModal').classList.add('open'); };
 
     window.handleCustomerLogin = async e => {
       e.preventDefault();
@@ -803,7 +790,9 @@
         await setDoc(doc(db, 'customers', phoneKey), { name, phone, active: true, updatedAt: serverTimestamp() }, { merge: true });
         customerSession = { phoneKey, name, phone, points: Number(customerSession?.phoneKey === phoneKey ? customerSession.points || 0 : 0) };
         localStorage.setItem('sc_customer_session', JSON.stringify(customerSession));
-        document.getElementById('custName').value = name;
+        const split = splitFullName(name);
+        document.getElementById('custFirstName').value = split.first;
+        document.getElementById('custLastName').value = split.last;
         document.getElementById('custPhone').value = phone;
         watchCustomerPoints(phoneKey);
         renderCustomerLoyaltyUI();
@@ -850,9 +839,7 @@
 
     window.switchCatalogView = cat => {
       currentCategory = CATEGORY_META[cat] ? cat : 'prato';
-      document.querySelectorAll('.switch-pill-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.cat === currentCategory);
-      });
+      document.querySelectorAll('.switch-pill-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.cat === currentCategory));
       const isDrink = currentCategory === 'bebida';
       document.getElementById('viewPratos').style.display = isDrink ? 'none' : 'block';
       document.getElementById('viewBebidas').style.display = isDrink ? 'block' : 'none';
@@ -866,7 +853,6 @@
       const label = formatHoursLabel();
       document.getElementById('storeHoursBadge').textContent = label;
       document.getElementById('infoHours').textContent = label;
-
       const isOpen = isStoreCurrentlyOpen();
       badge.className = 'store-status ' + (isOpen ? 'status-open' : 'status-closed');
       badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size:7px;"></i> ${isOpen ? 'Aberto' : 'Fechado'}`;
@@ -916,31 +902,37 @@
       const price = parseMoney(item.price);
       const existing = cart.find(c => c.id === id);
       if (existing) { existing.qty += 1; existing.price = price; }
-      else { cart.push({ id: item.id, name: item.name, price, qty: 1 }); }
+      else { cart.push({ id: item.id, name: item.name, price, qty: 1, note: '' }); }
       saveCart();
       showToast(`${item.name} adicionado!`);
     };
 
     window.openCartModal = () => {
       const sub = cart.reduce((s, i) => s + parseMoney(i.price) * Number(i.qty || 0), 0);
-      const fee = parseMoney(storeConfig.fee);
       document.getElementById('cartItemsBody').innerHTML = cart.map((c, idx) => `
         <div class="cart-item">
-          <div style="flex:1;min-width:0;">
-            <strong style="font-size:14px;">${c.name}</strong>
-            <div style="font-size:12.5px;color:var(--green);font-weight:700;">${fmt(parseMoney(c.price) * c.qty)}</div>
+          <div class="cart-item-top">
+            <div style="flex:1;min-width:0;">
+              <strong style="font-size:14px;">${c.name}</strong>
+              <div style="font-size:12.5px;color:var(--green);font-weight:700;">${fmt(parseMoney(c.price) * c.qty)}</div>
+            </div>
+            <div class="qty-box">
+              <button class="qty-btn" onclick="window.changeQty(${idx}, -1)">-</button>
+              <strong>${c.qty}</strong>
+              <button class="qty-btn" onclick="window.changeQty(${idx}, 1)">+</button>
+            </div>
           </div>
-          <div class="qty-box">
-            <button class="qty-btn" onclick="window.changeQty(${idx}, -1)">-</button>
-            <strong>${c.qty}</strong>
-            <button class="qty-btn" onclick="window.changeQty(${idx}, 1)">+</button>
-          </div>
+          <input class="cart-note-input" type="text" value="${String(c.note || '').replace(/"/g, '&quot;')}" placeholder="Observação deste item (ex: sem salada, sem batata palha)" oninput="window.updateCartNote(${idx}, this.value)">
         </div>
       `).join('') || '<p style="text-align:center;color:var(--muted);padding:20px 0;">Carrinho vazio.</p>';
       document.getElementById('cartSubtotal').textContent = fmt(sub);
-      document.getElementById('cartFee').textContent = fmt(fee);
-      document.getElementById('cartTotal').textContent = fmt(sub + fee);
       document.getElementById('cartModal').classList.add('open');
+    };
+
+    window.updateCartNote = (idx, value) => {
+      if (!cart[idx]) return;
+      cart[idx].note = value;
+      localStorage.setItem('sc_cart', JSON.stringify(cart));
     };
 
     window.changeQty = (idx, delta) => {
@@ -960,22 +952,16 @@
       st.style.color = state === 'ok' ? '#15803d' : state === 'err' ? '#b91c1c' : 'var(--muted)';
     }
 
-    window.openSummaryModal = () => {
+    window.openDetailsModal = () => {
       if (!isStoreCurrentlyOpen()) return showToast('A loja está fechada no momento.');
       if (!cart.length) return showToast('Adicione itens primeiro.');
       closeModal('cartModal');
       populateNeighborhoodSelect();
       window.setFulfillmentMode(fulfillmentMode);
-      if (customerSession) {
-        if (!document.getElementById('custName').value) document.getElementById('custName').value = customerSession.name || '';
-        if (!document.getElementById('custPhone').value) document.getElementById('custPhone').value = customerSession.phone || '';
-      }
+      renderCustomerLoyaltyUI();
       if (userCoords) syncGpsUi('ok', `Localização confirmada (${userCoords.lat.toFixed(5)}, ${userCoords.lng.toFixed(5)})`);
       else syncGpsUi('idle', 'Obrigatório para a entrega ser realizada com sucesso.');
-      const payBtn = document.getElementById('btnGoPayment');
-      payBtn.disabled = false;
-      payBtn.textContent = 'Ir para Pagamento Pix';
-      document.getElementById('summaryModal').classList.add('open');
+      document.getElementById('detailsModal').classList.add('open');
     };
 
     window.captureGPS = () => {
@@ -996,28 +982,76 @@
       );
     };
 
-    window.proceedToPayment = async () => {
-      if (!isStoreCurrentlyOpen()) return showToast('A loja está fechada no momento.');
-      const payBtn = document.getElementById('btnGoPayment');
-      if (payBtn.disabled) return;
-
-      const name = document.getElementById('custName').value.trim();
+    function collectCustomerDetails() {
+      const firstName = document.getElementById('custFirstName').value.trim();
+      const lastName = document.getElementById('custLastName').value.trim();
+      const fullName = `${firstName} ${lastName}`.trim();
       const phone = document.getElementById('custPhone').value.trim();
+      const street = document.getElementById('custStreet').value.trim();
+      const number = document.getElementById('custNumber').value.trim();
+      const complement = document.getElementById('custComplement').value.trim();
       const nbObj = getSelectedNeighborhoodObj();
       const neighborhood = fulfillmentMode === 'pickup' ? 'Retirada no balcão' : (nbObj?.name || 'Padrão');
       const address = fulfillmentMode === 'pickup'
         ? `Retirada no balcão — ${storeConfig.address || 'Restaurante Sabor Caseiro'}`
-        : document.getElementById('custAddress').value.trim();
+        : `${street}, nº ${number}${complement ? ` (${complement})` : ''} - ${neighborhood}`;
+      return { firstName, lastName, fullName, phone, street, number, complement, neighborhood, address };
+    }
 
-      if (!name) return showToast('Preencha o seu nome.');
-      if (digitsOnly(phone).length < 8) return showToast('Informe um WhatsApp / telefone válido.');
+    window.goToSummaryStep = () => {
+      if (!isStoreCurrentlyOpen()) return showToast('A loja está fechada no momento.');
+      if (!cart.length) return showToast('Seu carrinho está vazio.');
+      const d = collectCustomerDetails();
+      if (!d.firstName || !d.lastName) return showToast('Preencha Nome e Sobrenome.');
+      if (digitsOnly(d.phone).length < 8) return showToast('Informe um WhatsApp / telefone válido.');
       if (fulfillmentMode === 'delivery') {
-        if (address.length < 5) return showToast('Preencha o endereço completo de entrega.');
+        if (!d.street || !d.number) return showToast('Preencha Rua e Nº da casa.');
         if (!userCoords || typeof userCoords.lat !== 'number' || typeof userCoords.lng !== 'number') {
           syncGpsUi('err', 'Localização obrigatória! Toque em "Capturar GPS" antes de prosseguir.');
           return showToast('Capture a localização exata (GPS) para continuar.');
         }
       }
+
+      const sub = cart.reduce((s, i) => s + parseMoney(i.price) * Number(i.qty || 0), 0);
+      const fee = getCurrentDeliveryFee();
+      const total = sub + fee;
+
+      document.getElementById('summaryItemsPreview').innerHTML =
+        cart.map(c => `
+          <div style="padding:6px 0;border-bottom:1px dashed var(--border);">
+            <div class="summary-row"><span><strong>${c.qty}x ${c.name}</strong></span><strong>${fmt(parseMoney(c.price) * c.qty)}</strong></div>
+            ${c.note ? `<small style="display:block;color:var(--red);font-weight:600;margin-top:2px;">Obs: ${c.note}</small>` : ''}
+          </div>
+        `).join('') +
+        `<div class="summary-row" style="margin-top:6px;"><span>Subtotal</span><strong>${fmt(sub)}</strong></div>` +
+        `<div class="summary-row"><span>Taxa de entrega (${d.neighborhood})</span><strong>${fulfillmentMode === 'pickup' ? 'R$ 0,00 (Retirada)' : fmt(fee)}</strong></div>`;
+
+      document.getElementById('summaryCustomerPreview').innerHTML = `
+        <div style="font-size:13.5px;line-height:1.5;">
+          <div><strong>Tipo:</strong> ${fulfillmentMode === 'pickup' ? 'Retirada no balcão' : 'Delivery'}</div>
+          <div><strong>Cliente:</strong> ${d.fullName}</div>
+          <div><strong>WhatsApp:</strong> ${d.phone}</div>
+          <div><strong>Endereço:</strong> ${d.address}</div>
+          ${fulfillmentMode === 'delivery' && userCoords ? `<div><strong>GPS:</strong> ${userCoords.lat.toFixed(5)}, ${userCoords.lng.toFixed(5)}</div>` : ''}
+        </div>
+      `;
+      document.getElementById('summaryTotalVal').textContent = fmt(total);
+
+      const payBtn = document.getElementById('btnGoPayment');
+      payBtn.disabled = false;
+      payBtn.textContent = 'Ir para Pagamento Pix';
+
+      closeModal('detailsModal');
+      document.getElementById('summaryModal').classList.add('open');
+    };
+
+    window.proceedToPayment = async () => {
+      if (!isStoreCurrentlyOpen()) return showToast('A loja está fechada no momento.');
+      const payBtn = document.getElementById('btnGoPayment');
+      if (payBtn.disabled) return;
+
+      const d = collectCustomerDetails();
+      if (!d.fullName || digitsOnly(d.phone).length < 8) return showToast('Dados incompletos.');
 
       payBtn.disabled = true;
       payBtn.textContent = 'Enviando pedido...';
@@ -1026,23 +1060,25 @@
         const orderItems = cart.map(c => {
           const qty = Math.max(1, Number(c.qty || 1));
           const price = parseMoney(c.price);
-          return { id: c.id, name: c.name, qty, price, lineTotal: price * qty };
+          const note = String(c.note || '').trim();
+          return { id: c.id, name: c.name, qty, price, lineTotal: price * qty, note };
         });
         const sub = orderItems.reduce((s, i) => s + i.lineTotal, 0);
         const fee = getCurrentDeliveryFee();
         const total = sub + fee;
         const pointsEarned = Math.floor(total);
         const orderCode = 'SC-' + Math.floor(1000 + Math.random() * 9000);
-        const itemsText = orderItems.map(c => `${c.qty}x ${c.name} — ${fmt(c.lineTotal)}`).join('\n');
+        const itemsText = orderItems.map(c => `${c.qty}x ${c.name} — ${fmt(c.lineTotal)}${c.note ? ` [Obs: ${c.note}]` : ''}`).join('\n');
         const initialStatus = 'Aguardando confirmação do Pix';
 
         const docRef = await addDoc(collection(db, 'orders'), {
           orderCode,
-          clientName: name,
-          phone,
+          clientName: d.fullName,
+          phone: d.phone,
           fulfillmentMode,
-          neighborhood,
-          address,
+          neighborhood: d.neighborhood,
+          address: d.address,
+          addressParts: { street: d.street, number: d.number, complement: d.complement, neighborhood: d.neighborhood },
           items: itemsText,
           orderItems,
           subtotal: sub,
@@ -1056,10 +1092,10 @@
           createdAt: serverTimestamp()
         });
 
-        const phoneKey = digitsOnly(phone) || docRef.id;
-        setDoc(doc(db, 'customers', phoneKey), { name, phone, active: true, ordersCount: increment(1), points: increment(pointsEarned), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+        const phoneKey = digitsOnly(d.phone) || docRef.id;
+        setDoc(doc(db, 'customers', phoneKey), { name: d.fullName, phone: d.phone, active: true, ordersCount: increment(1), points: increment(pointsEarned), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
 
-        customerSession = { phoneKey, name, phone, points: Number(customerSession?.phoneKey === phoneKey ? customerSession.points || 0 : 0) + pointsEarned };
+        customerSession = { phoneKey, name: d.fullName, phone: d.phone, points: Number(customerSession?.phoneKey === phoneKey ? customerSession.points || 0 : 0) + pointsEarned };
         localStorage.setItem('sc_customer_session', JSON.stringify(customerSession));
         watchCustomerPoints(phoneKey);
         renderCustomerLoyaltyUI();
@@ -1068,11 +1104,11 @@
         activeOrderData = {
           id: docRef.id,
           orderCode,
-          clientName: name,
-          phone,
+          clientName: d.fullName,
+          phone: d.phone,
           fulfillmentMode,
-          neighborhood,
-          address,
+          neighborhood: d.neighborhood,
+          address: d.address,
           items: itemsText,
           orderItems,
           subtotal: sub,
@@ -1101,13 +1137,9 @@
 
     window.copyPix = () => {
       const total = activeOrderData?.total ?? cart.reduce((s, i) => s + parseMoney(i.price) * Number(i.qty || 0), 0);
-      const code = buildPixPayload({
-        pixKey: storeConfig.pix || storeConfig.pixKey,
-        merchantName: storeConfig.name,
-        merchantCity: 'SAO LUIS',
-        amount: total,
-        txid: '***'
-      }) || activePixPayload || sanitizePixKey(storeConfig.pix || storeConfig.pixKey);
+      const rawKey = storeConfig.pix || storeConfig.pixKey || '';
+      const code = buildPixPayload({ pixKey: rawKey, merchantName: storeConfig.name, merchantCity: 'SAO LUIS', amount: total, txid: '***' }) || activePixPayload || sanitizePixKey(rawKey);
+      if (!code) return showToast('Chave Pix não configurada nas Configurações da loja.');
       navigator.clipboard.writeText(code);
       showToast('Pix Copia e Cola copiado!');
     };
@@ -1123,15 +1155,14 @@
       return fallback;
     }
 
-    function formatHourMin(date) {
-      return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}h`;
-    }
+    function formatHourMin(date) { return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}h`; }
 
     function buildOrderItemLines(order) {
       if (Array.isArray(order?.orderItems) && order.orderItems.length) {
         return order.orderItems.map(item => {
           const lineTotal = item.lineTotal !== undefined ? parseMoney(item.lineTotal) : parseMoney(item.price) * Number(item.qty || 1);
-          return `${item.qty}x ${item.name} — ${fmt(lineTotal)}`;
+          const note = item.note ? ` — Obs: ${item.note}` : '';
+          return `${item.qty}x ${item.name} — ${fmt(lineTotal)}${note}`;
         });
       }
       if (!order?.items) return [];
@@ -1156,7 +1187,8 @@
       const minDots = 3;
       const maxLabelLen = Math.max(8, width - priceText.length - minDots - 1);
       if (label.length > maxLabelLen) label = label.slice(0, maxLabelLen - 1).trimEnd() + '…';
-      return `${label}${'·'.repeat(Math.max(minDots, width - label.length - priceText.length))}${priceText}`;
+      const baseLine = `${label}${'·'.repeat(Math.max(minDots, width - label.length - priceText.length))}${priceText}`;
+      return rawOrItem?.note ? `${baseLine}\n   Obs: ${rawOrItem.note}` : baseLine;
     }
 
     function watchOrder(id, fromPayment = false) {
@@ -1169,7 +1201,7 @@
         refreshPaymentPixUI(activeOrderData);
         if (fromPayment && (activeOrderData.paymentStatus === 'paid' || activeOrderData.status === 'Em preparo' || activeOrderData.status === 'Pagamento Confirmado!')) {
           closeModal('paymentModal');
-          showToast('Pagamento confirmado! Acompanhe seu pedido.');
+          showToast('Pagamento confirmado! Seu pedido está sendo preparado.');
           renderTrackUI(activeOrderData);
           document.getElementById('trackModal').classList.add('open');
           fromPayment = false;
@@ -1186,8 +1218,9 @@
       document.getElementById('trkItems').innerHTML = buildOrderItemLines(o).map(line => `<div>• ${line}</div>`).join('');
       document.getElementById('trkTotal').textContent = `Total: ${fmt(o.total)} (Pix)`;
       const pill = document.getElementById('trkStatus');
-      pill.textContent = o.status || 'Pendente';
-      pill.className = 'pill ' + (o.status === 'Entregue' ? 'pill-green' : o.status === 'Saiu para entrega' ? 'pill-blue' : o.status === 'Em preparo' ? 'pill-yellow' : 'pill-red');
+      const isDelivered = o.status === 'Entregue' || o.status === 'Sucesso';
+      pill.textContent = isDelivered ? 'Finalizado / Entregue — Sucesso' : (o.status || 'Pendente');
+      pill.className = 'pill ' + (isDelivered ? 'pill-green' : o.status === 'Saiu para entrega' ? 'pill-blue' : o.status === 'Em preparo' ? 'pill-yellow' : 'pill-red');
       const box = document.getElementById('deliveryTrackerBox');
       if (o.status === 'Saiu para entrega' && o.fulfillmentMode !== 'pickup') { box.style.display = 'block'; initMiniMapAndEta(o); }
       else { box.style.display = 'none'; if (etaInterval) clearInterval(etaInterval); }
@@ -1292,8 +1325,8 @@
           name: data.name || storeConfig.name,
           phone: data.phone || storeConfig.phone,
           address: data.address || storeConfig.address,
-          pix: data.pix || data.pixKey || storeConfig.pix,
-          pixKey: data.pixKey || data.pix || storeConfig.pixKey
+          pix: data.pix ?? data.pixKey ?? '',
+          pixKey: data.pixKey ?? data.pix ?? ''
         };
       }
       const coverSrc = storeConfig.logo || 'food.png';
@@ -1305,7 +1338,6 @@
       document.getElementById('infoPhone').textContent = storeConfig.phone;
       document.getElementById('infoFee').textContent = fmt(storeConfig.fee);
       populateNeighborhoodSelect();
-      if (document.getElementById('summaryModal').classList.contains('open')) updateSummaryTotals();
       updateStoreAvailability();
       renderPromoCarousel();
       if (activeOrderData) refreshPaymentPixUI(activeOrderData);
