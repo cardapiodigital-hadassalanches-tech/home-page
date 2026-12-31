@@ -233,6 +233,8 @@
             <button class="switch-pill-btn" data-cat="pizzas" onclick="switchCatalogView('pizzas')"><i class="fa-solid fa-pizza-slice"></i> Pizzas</button>
             <button class="switch-pill-btn" data-cat="pizzas_dobradas" onclick="switchCatalogView('pizzas_dobradas')"><i class="fa-solid fa-layer-group"></i> Pizzas Dobradas</button>
             <button class="switch-pill-btn" data-cat="churrasco" onclick="switchCatalogView('churrasco')"><i class="fa-solid fa-fire-burner"></i> Churrasco</button>
+            <button class="switch-pill-btn" data-cat="batata_frita" onclick="switchCatalogView('batata_frita')"><i class="fa-solid fa-bowl-food"></i> Batata Frita</button>
+            <button class="switch-pill-btn" data-cat="hot_dog" onclick="switchCatalogView('hot_dog')"><i class="fa-solid fa-hotdog"></i> Hot Dog</button>
             <button class="switch-pill-btn" data-cat="bebida" onclick="switchCatalogView('bebida')"><i class="fa-solid fa-wine-glass"></i> Bebidas</button>
           </div>
         </div>
@@ -497,6 +499,8 @@
       pizzas: { title: 'Pizzas', isDrink: false },
       pizzas_dobradas: { title: 'Pizzas Dobradas', isDrink: false },
       churrasco: { title: 'Churrasco', isDrink: false },
+      batata_frita: { title: 'Batata Frita', isDrink: false },
+      hot_dog: { title: 'Hot Dog', isDrink: false },
       bebida: { title: 'Bebidas Disponíveis', isDrink: true }
     };
 
@@ -614,12 +618,8 @@
       const rawName = isAnnaRuth ? ANNA_RUTH_MERCHANT_NAME : (merchantName || 'LOJA');
       const rawCity = isAnnaRuth ? ANNA_RUTH_MERCHANT_CITY : (merchantCity || 'SAO LUIS');
 
-      const safeName = String(rawName)
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 25) || 'LOJA';
-      const safeCity = String(rawCity)
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 15) || 'SAO LUIS';
+      const safeName = String(rawName).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 25) || 'LOJA';
+      const safeCity = String(rawCity).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().toUpperCase().slice(0, 15) || 'SAO LUIS';
       const safeTxid = String(txid || '***').replace(/[^A-Za-z0-9*]/g, '').slice(0, 25) || '***';
 
       const numericAmount = parseMoney(amount);
@@ -701,17 +701,13 @@
       updateSummaryTotals();
     };
 
-    window.onNeighborhoodChange = () => {
-      updateSummaryTotals();
-    };
+    window.onNeighborhoodChange = () => { updateSummaryTotals(); };
 
     function updateSummaryTotals() {
       const sub = cart.reduce((s, i) => s + parseMoney(i.price) * Number(i.qty || 0), 0);
       const fee = getCurrentDeliveryFee();
       const nb = getSelectedNeighborhoodObj();
-      const feeLabel = fulfillmentMode === 'pickup'
-        ? 'R$ 0,00 (Retirada)'
-        : (nb ? `${fmt(fee)} (${nb.name})` : fmt(fee));
+      const feeLabel = fulfillmentMode === 'pickup' ? 'R$ 0,00 (Retirada)' : (nb ? `${fmt(fee)} (${nb.name})` : fmt(fee));
       document.getElementById('summaryItemsPreview').innerHTML =
         cart.map(c => `<div class="summary-row"><span>${c.qty}x ${c.name}</span><strong>${fmt(parseMoney(c.price) * c.qty)}</strong></div>`).join('') +
         `<div class="summary-row"><span>Taxa entrega</span><strong>${feeLabel}</strong></div>`;
@@ -919,12 +915,8 @@
       if (!item) return;
       const price = parseMoney(item.price);
       const existing = cart.find(c => c.id === id);
-      if (existing) {
-        existing.qty += 1;
-        existing.price = price;
-      } else {
-        cart.push({ id: item.id, name: item.name, price, qty: 1 });
-      }
+      if (existing) { existing.qty += 1; existing.price = price; }
+      else { cart.push({ id: item.id, name: item.name, price, qty: 1 }); }
       saveCart();
       showToast(`${item.name} adicionado!`);
     };
