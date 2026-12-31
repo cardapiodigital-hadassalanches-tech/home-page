@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Hadassa Lanches - Cardápio Digital</title>
+  <meta name="description" content="Faça seu pedido online na Hadassa Lanches com entrega rápida e Pix." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Hadassa Lanches - Cardápio Digital" />
+  <meta property="og:description" content="Faça seu pedido online na Hadassa Lanches com entrega rápida e Pix." />
+  <meta property="og:url" content="https://cardapiodigital-hadassalanches-tech.github.io/home-page/" />
+  <meta property="og:image" content="https://cardapiodigital-hadassalanches-tech.github.io/home-page/food.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Hadassa Lanches - Cardápio Digital" />
+  <meta name="twitter:description" content="Faça seu pedido online na Hadassa Lanches com entrega rápida e Pix." />
+  <meta name="twitter:image" content="https://cardapiodigital-hadassalanches-tech.github.io/home-page/food.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
@@ -204,11 +214,11 @@
   <div class="app-shell">
     <div class="fixed-header">
       <header class="topbar">
-        <img id="storeCover" class="store-cover-img" src="food.png" alt="Capa do restaurante" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80'">
+        <img id="storeCover" class="store-cover-img" src="food.png" alt="Capa da loja" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80'">
         <div class="brand-row">
-          <img id="storeAvatar" class="store-avatar" src="food.png" alt="Perfil do restaurante" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=80'">
+          <img id="storeAvatar" class="store-avatar" src="food.png" alt="Perfil da loja" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=80'">
           <div class="brand-info">
-            <h1 id="storeName">hadassa lanches</h1>
+            <h1 id="storeName">Hadassa Lanches</h1>
             <div class="store-meta-line">
               <span id="storeStatusBadge" class="store-status status-open"><i class="fa-solid fa-circle" style="font-size:7px;"></i> Aberto</span>
               <span class="hours-chip" id="storeHoursBadge">11:00h às 13:30h</span>
@@ -524,13 +534,13 @@
     };
 
     const DEFAULT_BANNERS = [
-      { img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80', title: 'Comida caseira fresquinha', subtitle: 'Pratos preparados na hora com entrega rápida' },
+      { img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80', title: 'Lanches e pratos fresquinhos', subtitle: 'Preparados na hora com entrega rápida' },
       { img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80', title: 'Acumule pontos a cada pedido', subtitle: 'R$ 1,00 = 1 ponto na sua conta por Nome e Celular' },
       { img: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=80', title: 'Combos e bebidas geladas', subtitle: 'Confira as opções disponíveis no cardápio' }
     ];
 
     let storeConfig = {
-      name: 'Restaurante Sabor Caseiro',
+      name: 'Hadassa Lanches',
       phone: '(98) 98574-2880',
       address: 'Cid. Operária - São Luís/MA',
       fee: 5,
@@ -1033,7 +1043,7 @@
       const nbObj = getSelectedNeighborhoodObj();
       const neighborhood = fulfillmentMode === 'pickup' ? 'Retirada no balcão' : (nbObj?.name || 'Padrão');
       const address = fulfillmentMode === 'pickup'
-        ? `Retirada no balcão — ${storeConfig.address || 'Restaurante Sabor Caseiro'}`
+        ? `Retirada no balcão — ${storeConfig.address || 'Hadassa Lanches'}`
         : `${street}, nº ${number}${complement ? ` (${complement})` : ''} - ${neighborhood}`;
       return { firstName, lastName, fullName, phone, street, number, complement, neighborhood, address };
     }
@@ -1275,7 +1285,7 @@
         if (!mapInstance) {
           mapInstance = L.map('deliveryMap', { zoomControl: false, attributionControl: false }).setView(start, 14);
           L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapInstance);
-          L.marker(start).addTo(mapInstance).bindPopup('Restaurante');
+          L.marker(start).addTo(mapInstance).bindPopup(storeConfig.name || 'Hadassa Lanches');
           L.marker(dest).addTo(mapInstance).bindPopup('Seu endereço');
           L.polyline([start, dest], { color: '#2563eb', weight: 4 }).addTo(mapInstance);
           riderMarker = L.circleMarker(start, { radius: 8, color: '#d91424', fillColor: '#facc15', fillOpacity: 1 }).addTo(mapInstance);
@@ -1309,7 +1319,7 @@
       const fee = o.deliveryFee ?? parseMoney(storeConfig.fee);
       const gpsLine = o.coords ? `${Number(o.coords.lat).toFixed(5)}, ${Number(o.coords.lng).toFixed(5)}` : 'Não informado';
       return [
-        `*** ${String(storeConfig.name || 'RESTAURANTE SABOR CASEIRO').toUpperCase()} ***`,
+        `*** ${String(storeConfig.name || 'HADASSA LANCHES').toUpperCase()} ***`,
         `Pedido: ${o.orderCode || o.id}`,
         `Tipo: ${o.fulfillmentMode === 'pickup' ? 'RETIRADA' : 'DELIVERY'}`,
         `Bairro: ${o.neighborhood || '-'}`,
